@@ -21,6 +21,7 @@ button{font-size:16px;padding:6px 10px;border:2px solid #000;background:#fff;mar
 .s{padding:1px 0}
 .sel{background:#ccc}
 .has{border-bottom:3px double #000}
+#col.ed .chg{background:#d4d4d4;text-decoration:underline}
 .bmk{border-left:6px solid #000;padding-left:4px;background:#eee}
 #foot{position:fixed;left:0;right:0;bottom:0;height:44px;border-top:1px solid #000;background:#fff;font-size:15px;text-align:center;line-height:44px;white-space:nowrap;overflow:hidden}
 #foot button{padding:2px 8px;margin:0 1px;font-size:15px}
@@ -31,7 +32,7 @@ button{font-size:16px;padding:6px 10px;border:2px solid #000;background:#fff;mar
 </style></head><body>
 <div id="wrap"></div>
 <div id="reader"><div id="view"><div id="col"></div></div>
-<div id="foot"><button id="toc">Contents</button><button id="fm">A-</button><button id="fp">A+</button><button id="bmp">Bookmark page</button> <span id="pg"></span></div></div>
+<div id="foot"><button id="toc">Contents</button><button id="fm">A-</button><button id="fp">A+</button><button id="bmp">Bookmark</button><button id="edt">Edits</button><span id="ej" style="display:none"><button id="ep">&#9664;</button><button id="en">&#9654;</button></span> <span id="pg"></span></div></div>
 <div id="bar">
 <div id="quote"></div>
 <textarea id="nt" placeholder="Your edit note"></textarea>
@@ -43,7 +44,7 @@ button{font-size:16px;padding:6px 10px;border:2px solid #000;background:#fff;mar
 var W=document.getElementById('wrap'),R=document.getElementById('reader'),V=document.getElementById('view'),C=document.getElementById('col'),
 BAR=document.getElementById('bar'),NT=document.getElementById('nt'),Q=document.getElementById('quote'),PG=document.getElementById('pg');
 function ls(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-var notes=ls('notes')||[],cur=null,page=0,pages=1,PW=0,PH=0,PAD=22,fs=ls('fs')||21,selEl=null,selPara=null,selText='';
+var edOn=!!ls('ed'),notes=ls('notes')||[],cur=null,page=0,pages=1,PW=0,PH=0,PAD=22,fs=ls('fs')||21,selEl=null,selPara=null,selText='';
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function plain(h){return h.replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')}
 function split(h){
@@ -52,6 +53,7 @@ function split(h){
   for(var i=0;i<r.length;i++)r[i]=r[i].replace(/\u0001/g,'.');
   return r}
 function chapOf(n){for(var i=0;i<BOOK.length;i++)if(BOOK[i].n===n)return i;return 0}
+function ecount(n){var b=BOOK[chapOf(n)];return b.e?b.e.length:0}
 function counts(n){var c=0;for(var i=0;i<notes.length;i++)if(notes[i].ch===n)c++;return c}
 function flash(m){var d=document.createElement('div');d.style.cssText='position:fixed;top:8px;left:8px;right:8px;background:#000;color:#fff;padding:8px;text-align:center;z-index:9';d.innerHTML=m;document.body.appendChild(d);setTimeout(function(){document.body.removeChild(d)},1400)}
 
@@ -63,7 +65,7 @@ function home(){
   if(last)h+='<p><a href="#c'+last.ch+'.'+last.p+'.'+last.s+'"><b>Continue where I left off</b> (Chapter '+last.ch+')</a></p>';
   h+='<div class="ch">';
   for(var i=0;i<BOOK.length;i++){var b=BOOK[i],c=counts(b.n);
-    h+='<a href="#c'+b.n+'">'+(b.n?('Chapter '+b.n+': '):'')+esc(b.title)+(c?'<span class="badge">'+c+' notes</span>':'')+'</a>'}
+    h+='<a href="#c'+b.n+'">'+(b.n?('Chapter '+b.n+': '):'')+esc(b.title)+(c?'<span class="badge">'+c+' notes</span>':(ecount(b.n)?'<span class="badge">'+ecount(b.n)+' edits</span>':''))+'</a>'}
   W.innerHTML=h+'</div><p><a href="#notes">All notes / sync</a></p>';window.scrollTo(0,0);
 }
 function layout(){
@@ -116,8 +118,19 @@ function mark(){
   for(var i=0;i<ss.length;i++){var s=ss[i],p=s.parentNode.getAttribute('data-p'),j=s.getAttribute('data-s'),c='s';
     for(var k=0;k<notes.length;k++){var nn=notes[k];if(nn.ch===cur&&nn.p==p&&(nn.s==='all'||nn.s==j)){c+=' has';break}}
     if(bm&&bm.ch===cur&&bm.p==p&&bm.s==j)c+=' bmk';
+    if(isEd(p,j))c+=' chg';
     s.className=c}
+  C.className=edOn?'ed':'';document.getElementById('ej').style.display=edOn?'inline':'none';document.getElementById('edt').innerHTML=edOn?'Edits: ON':'Edits';
 }
+function isEd(p,j){var e=BOOK[chapOf(cur)].e||[];for(var i=0;i<e.length;i++)if(e[i][0]==p&&e[i][1]==j)return true;return false}
+function jump(d){
+  var ss=C.getElementsByClassName('chg');if(!ss.length){flash('No edits in this chapter.');return}
+  var best=null,bp=null;
+  for(var i=0;i<ss.length;i++){var pg=pageOfEl(ss[i]);
+    if(d>0&&pg>page){best=ss[i];bp=pg;break}
+    if(d<0&&pg<page){best=ss[i];bp=pg}}
+  if(best===null){flash(d>0?'No more edits after this page.':'No earlier edits.');return}
+  show(bp)}
 function clearSel(){var x=C.getElementsByClassName('sel');while(x.length)x[0].className=x[0].className.replace(' sel','')}
 function pick(el){
   var s=el;while(s&&!(s.className&&(' '+s.className+' ').indexOf(' s ')>-1))s=s.parentNode;
@@ -188,6 +201,9 @@ document.getElementById('para').onclick=function(){save(true)};
 document.getElementById('cancel').onclick=function(){BAR.style.display='none';clearSel()};
 document.getElementById('toc').onclick=function(){location.hash=''};
 document.getElementById('bmp').onclick=bookmarkPage;
+document.getElementById('edt').onclick=function(){edOn=!edOn;ls('ed',edOn);mark()};
+document.getElementById('ep').onclick=function(){jump(-1)};
+document.getElementById('en').onclick=function(){jump(1)};
 function fsz(d){var f=firstOnPage();fs=Math.max(15,Math.min(34,fs+d));ls('fs',fs);layout();var el=spanAt(f.p,f.s);show(el?pageOfEl(el):0)}
 document.getElementById('fm').onclick=function(){fsz(-2)};
 document.getElementById('fp').onclick=function(){fsz(2)};

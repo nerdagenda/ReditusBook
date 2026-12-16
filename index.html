@@ -61,12 +61,12 @@ function mode(m){W.style.display=m==='r'?'none':'block';R.style.display=m==='r'?
 function home(){
   mode('w');
   var h='<h1>Reditus: The Lord of Blood</h1>',bm=ls('bm'),last=ls('last');
-  if(bm)h+='<p><a href="#c'+bm.ch+'.'+bm.p+'.'+bm.s+'"><b>Go to bookmark</b> (Chapter '+bm.ch+')</a></p>';
+  if(bm)h+='<p><a href="#c'+bm.ch+'.'+bm.p+'.'+bm.s+'"><b>Go to bookmark</b> (Chapter '+bm.ch+')</a> &nbsp; <a href="#" id="rmbm">Remove</a></p>';
   if(last)h+='<p><a href="#c'+last.ch+'.'+last.p+'.'+last.s+'"><b>Continue where I left off</b> (Chapter '+last.ch+')</a></p>';
   h+='<div class="ch">';
   for(var i=0;i<BOOK.length;i++){var b=BOOK[i],c=counts(b.n);
     h+='<a href="#c'+b.n+'">'+(b.n?('Chapter '+b.n+': '):'')+esc(b.title)+(c?'<span class="badge">'+c+' notes</span>':(ecount(b.n)?'<span class="badge">'+ecount(b.n)+' edits</span>':''))+'</a>'}
-  W.innerHTML=h+'</div><p><a href="#notes">All notes / sync</a></p>';window.scrollTo(0,0);
+  W.innerHTML=h+'</div><p><a href="#notes">All notes / sync</a></p>';var rb=document.getElementById('rmbm');if(rb)rb.onclick=function(){rmBm();return false};window.scrollTo(0,0);
 }
 function layout(){
   var w=window.innerWidth||document.documentElement.clientWidth,h=window.innerHeight||document.documentElement.clientHeight;
@@ -98,7 +98,7 @@ function firstOnPage(){
 }
 function show(pn){
   if(pn<0)pn=0;if(pn>pages-1)pn=pages-1;page=pn;V.scrollLeft=page*PW;
-  PG.innerHTML=(page+1)+'/'+pages;
+  PG.innerHTML=(page+1)+'/'+pages;bmLabel();
   var f=firstOnPage();ls('last',{ch:cur,p:f.p,s:f.s});
 }
 function open(n,p,s,endPage){
@@ -120,6 +120,7 @@ function mark(){
     if(bm&&bm.ch===cur&&bm.p==p&&bm.s==j)c+=' bmk';
     if(isEd(p,j))c+=' chg';
     s.className=c}
+  bmLabel();
   C.className=edOn?'ed':'';document.getElementById('ej').style.display=edOn?'inline':'none';document.getElementById('edt').innerHTML=edOn?'Edits: ON':'Edits';
 }
 function isEd(p,j){var e=BOOK[chapOf(cur)].e||[];for(var i=0;i<e.length;i++)if(e[i][0]==p&&e[i][1]==j)return true;return false}
@@ -145,7 +146,12 @@ function save(whole){
   notes.push({id:id,ch:cur,p:+p,s:whole?'all':+s,quote:q,note:txt,sent:false});
   ls('notes',notes);BAR.style.display='none';clearSel();mark();sync(true);
 }
-function bookmarkPage(){var f=firstOnPage();ls('bm',{ch:cur,p:f.p,s:f.s});mark();flash('Page bookmarked.')}
+function bmHere(){var b=C.getElementsByClassName('bmk');return b.length&&pageOfEl(b[0])===page}
+function bmLabel(){document.getElementById('bmp').innerHTML=bmHere()?'Remove bookmark':(ls('bm')?'Move bookmark':'Bookmark')}
+function bookmarkPage(){
+  if(bmHere()){ls('bm',null);mark();flash('Bookmark removed.');return}
+  var had=!!ls('bm'),f=firstOnPage();ls('bm',{ch:cur,p:f.p,s:f.s});mark();flash(had?'Bookmark moved.':'Page bookmarked.')}
+function rmBm(){ls('bm',null);home()}
 function b64(s){return btoa(unescape(encodeURIComponent(s)))}
 function put(n,cb){
   var tok=ls('token');if(!tok){cb(false,'no token');return}

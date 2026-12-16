@@ -16,7 +16,7 @@ button{font-size:16px;padding:6px 10px;border:2px solid #000;background:#fff;mar
 #col p.pov{text-align:center;text-indent:0;margin:.2em 0 1.2em}
 .note{border:1px solid #000;padding:6px;margin:6px 0;font-size:.85em}
 #reader{display:none}
-#view{position:fixed;left:0;top:0;overflow:hidden}
+#view{position:fixed;left:0;top:0;overflow:hidden;touch-action:pan-y}
 #col{-webkit-column-gap:0;column-gap:0;box-sizing:border-box}
 #col p{margin:0 0 .7em 0;text-align:left}
 #col h1{margin-top:0}
@@ -198,16 +198,24 @@ function route(){var h=location.hash,m;
 // taps: edge zones turn pages, middle selects a sentence
 V.onclick=function(e){
   if(BAR.style.display==='block')return;
+  if(new Date().getTime()-swT<500)return;
   var x=e.clientX,t=e.target||e.srcElement;
   if(t.tagName==='A')return;
   if(x<PW*0.2){turn(-1);return}
   if(x>PW*0.8){turn(1);return}
   pick(t);
 };
-var tx=null,ty=null;
-V.ontouchstart=function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY};
-V.ontouchend=function(e){if(tx===null)return;var c=e.changedTouches[0],dx=c.clientX-tx,dy=c.clientY-ty;tx=null;
-  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();turn(dx<0?1:-1)}};
+var gx=null,gy=null,swT=0;
+function gStart(x,y){gx=x;gy=y}
+function gMove(x,y,e){if(gx===null)return;var dx=x-gx,dy=y-gy;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)&&e&&e.preventDefault)e.preventDefault()}
+function gEnd(x,y){if(gx===null)return;var dx=x-gx,dy=y-gy;gx=null;
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2){var n=new Date().getTime();if(n-swT<400)return;swT=n;turn(dx<0?1:-1)}}
+V.addEventListener('touchstart',function(e){var t=e.touches[0];gStart(t.clientX,t.clientY)},false);
+V.addEventListener('touchmove',function(e){var t=e.touches[0];gMove(t.clientX,t.clientY,e)},false);
+V.addEventListener('touchend',function(e){var t=e.changedTouches[0];gEnd(t.clientX,t.clientY)},false);
+V.addEventListener('touchcancel',function(e){var t=e.changedTouches&&e.changedTouches[0];if(t)gEnd(t.clientX,t.clientY);gx=null},false);
+V.addEventListener('mousedown',function(e){gStart(e.clientX,e.clientY)},false);
+V.addEventListener('mouseup',function(e){gEnd(e.clientX,e.clientY)},false);
 document.getElementById('save').onclick=function(){save(false)};
 document.getElementById('para').onclick=function(){save(true)};
 document.getElementById('cancel').onclick=function(){BAR.style.display='none';clearSel()};

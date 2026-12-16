@@ -13,7 +13,7 @@ button{font-size:16px;padding:6px 10px;border:2px solid #000;background:#fff;mar
 .badge{float:right;font-size:.8em;margin-left:.6em}
 .lk{float:right;font-size:.7em;border:1px solid #000;padding:0 .4em;margin-left:.6em}
 .lk.ed{background:#000;color:#fff}
-.pov{font-style:italic;margin:.2em 0 1em}
+#col p.pov{text-align:center;text-indent:0;margin:.2em 0 1.2em}
 .note{border:1px solid #000;padding:6px;margin:6px 0;font-size:.85em}
 #reader{display:none}
 #view{position:fixed;left:0;top:0;overflow:hidden}
@@ -84,10 +84,10 @@ function layout(){
   pages=Math.max(1,Math.round(V.scrollWidth/PW));
 }
 function build(n){
-  var b=BOOK[chapOf(n)],h='<h1>'+(b.n?'Chapter '+b.n+': ':'')+esc(b.title)+'</h1><p class="pov">POV: '+esc(povOf(b.n))+' &middot; '+(isLocked(b.n)?'Locked':'Editing')+'</p>';
+  var b=BOOK[chapOf(n)],h='<h1>'+(b.n?'Chapter '+b.n+': ':'')+esc(b.title)+'</h1>';
   for(var i=0;i<b.p.length;i++){
     if(b.p[i]==='---'){h+='<p class="sc">* * *</p>';continue}
-    var ss=split(b.p[i]);h+='<p data-p="'+i+'"'+(i===0&&b.p[i].replace(/<[^>]*>/g,'')===povOf(b.n)?' style="display:none"':'')+'>';
+    var ss=split(b.p[i]);h+='<p data-p="'+i+'"'+(i===0&&b.p[i].indexOf('<em>~')===0?' class="pov"':'')+'>';
     for(var j=0;j<ss.length;j++)h+='<span class="s" data-s="'+j+'">'+ss[j]+'</span>';
     h+='</p>';
   }

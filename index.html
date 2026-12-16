@@ -139,18 +139,19 @@ function put(n,cb){
   var x=new XMLHttpRequest();
   x.open('PUT','https://api.github.com/repos/'+CONFIG.owner+'/'+CONFIG.repo+'/contents/notes/'+n.id+'.json');
   x.setRequestHeader('Authorization','token '+tok);x.setRequestHeader('Accept','application/vnd.github+json');
-  x.onreadystatechange=function(){if(x.readyState===4)cb(x.status===201||x.status===200||x.status===422,x.status)};
+  x.onreadystatechange=function(){if(x.readyState===4)cb(x.status===201||x.status===200||x.status===422,x.status+' '+(x.responseText||'').substr(0,120))};
+  x.onerror=function(){cb(false,'network blocked')};
   x.send(JSON.stringify({message:'note '+n.id,branch:CONFIG.branch,content:b64(JSON.stringify({id:n.id,chapter:n.ch,paragraph:n.p,sentence:n.s,quote:n.quote,note:n.note}))}));
 }
-var busy=false;
+var busy=false,why='';
 function sync(quiet){
   if(busy)return;var q=[];for(var i=0;i<notes.length;i++)if(!notes[i].sent)q.push(notes[i]);
   if(!q.length){report('All notes synced.');return}
   if(!ls('token')){if(!quiet)ask();else flash('Saved here. Set up sync under All notes.');return}
   busy=true;var d=0,fail=0;
   (function next(){
-    if(d>=q.length){busy=false;ls('notes',notes);report(fail?fail+' note(s) not sent. Tap Sync again.':'Synced '+q.length+' note(s).');return}
-    var n=q[d++];put(n,function(ok){if(ok)n.sent=true;else fail++;next()});
+    if(d>=q.length){busy=false;ls('notes',notes);report(fail?fail+' note(s) not sent. Reason: '+esc(String(why)):'Synced '+q.length+' note(s).');return}
+    var n=q[d++];put(n,function(ok,st){if(ok)n.sent=true;else{fail++;why=st}next()});
   })();
 }
 function settok(){var e=document.getElementById('tk'),t=e?e.value.replace(/\s/g,''):'';if(!t){report('Type the token in the box first.');return}ls('token',t);e.value='';document.getElementById('tstat').innerHTML='saved on this device';sync()}

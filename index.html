@@ -153,17 +153,19 @@ function sync(quiet){
     var n=q[d++];put(n,function(ok){if(ok)n.sent=true;else fail++;next()});
   })();
 }
-function ask(){var t=prompt('Paste the GitHub access token (one time only):');if(t){ls('token',t.replace(/\s/g,''));sync()}}
+function settok(){var e=document.getElementById('tk'),t=e?e.value.replace(/\s/g,''):'';if(!t){report('Type the token in the box first.');return}ls('token',t);e.value='';document.getElementById('tstat').innerHTML='saved on this device';sync()}
+function ask(){location.hash='#notes'}
 function report(m){var e=document.getElementById('msg');if(e)e.innerHTML=m;else flash(m)}
 function allnotes(){
   mode('w');
-  var h='<p><a href="#">&larr; Contents</a></p><h1>Notes</h1><button onclick="sync()">Sync now</button><button onclick="ask()">Set token</button><p id="msg"></p>';
+  var h='<p><a href="#">&larr; Contents</a></p><h1>Notes</h1><button onclick="sync()">Sync now</button><p>GitHub token: <span id="tstat">'+(ls('token')?'saved on this device':'not set')+'</span></p><input id="tk" type="text" style="width:96%;font-size:16px;padding:6px" placeholder="Paste or type token here"><br><button onclick="settok()">Save token</button><p id="msg"></p>';
   for(var i=notes.length-1;i>=0;i--){var n=notes[i];
     h+='<div class="note"><b>Ch '+n.ch+'</b> '+(n.sent?'(sent)':'(NOT sent)')+'<br><i>'+esc(n.quote.substr(0,140))+'</i><br>'+esc(n.note)+'<br><button onclick="del('+i+')">Delete</button></div>'}
   W.innerHTML=h;window.scrollTo(0,0);
 }
 function del(i){notes.splice(i,1);ls('notes',notes);allnotes()}
 function route(){var h=location.hash,m;
+  if(h.indexOf('#token=')===0){ls('token',h.substr(7).replace(/\s/g,''));location.hash='#notes';return}
   if(h==='#notes')allnotes();
   else if((m=/^#c(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(h)))open(+m[1],m[2]===undefined?undefined:+m[2],m[3]===undefined?0:+m[3]);
   else home()}

@@ -150,7 +150,7 @@ function sync(quiet){
   if(!ls('token')){if(!quiet)ask();else flash('Saved here. Set up sync under All notes.');return}
   busy=true;var d=0,fail=0;
   (function next(){
-    if(d>=q.length){busy=false;ls('notes',notes);report(fail?fail+' note(s) not sent. Reason: '+esc(String(why)):'Synced '+q.length+' note(s).');return}
+    if(d>=q.length){busy=false;ls('notes',notes);var m=(fail?fail+' note(s) not sent. Reason: '+esc(String(why)):'Synced '+q.length+' note(s).');if(location.hash==='#notes')allnotes();report(m);return;report(fail?fail+' note(s) not sent. Reason: '+esc(String(why)):'Synced '+q.length+' note(s).');return}
     var n=q[d++];put(n,function(ok,st){if(ok)n.sent=true;else{fail++;why=st}next()});
   })();
 }

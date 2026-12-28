@@ -59,6 +59,7 @@ function split(h){
 function chapOf(n){for(var i=0;i<BOOK.length;i++)if(BOOK[i].n===n)return i;return 0}
 function isLocked(n){var l=STATUS.locked;for(var i=0;i<l.length;i++)if(l[i]===n)return true;return false}
 function povOf(n){return STATUS.pov[n]||''}
+function chLab(n){for(var i=0;i<BOOK.length;i++){if(BOOK[i].n==n){return BOOK[i].x?'Epilogue':(n?'Chapter '+n:'Prologue')}}return 'Chapter '+n}
 function ecount(n){var b=BOOK[chapOf(n)];return b.e?b.e.length:0}
 function counts(n){var c=0;for(var i=0;i<notes.length;i++)if(notes[i].ch===n)c++;return c}
 function flash(m){var d=document.createElement('div');d.style.cssText='position:fixed;top:8px;left:8px;right:8px;background:#000;color:#fff;padding:8px;text-align:center;z-index:9';d.innerHTML=m;document.body.appendChild(d);setTimeout(function(){document.body.removeChild(d)},1400)}
@@ -67,11 +68,11 @@ function mode(m){W.style.display=m==='r'?'none':'block';R.style.display=m==='r'?
 function home(){
   mode('w');
   var h='<h1>Reditus: The Lord of Blood</h1>',bm=ls('bm'),last=ls('last');
-  if(bm)h+='<p><a href="#c'+bm.ch+'.'+bm.p+'.'+bm.s+'"><b>Go to bookmark</b> (Chapter '+bm.ch+')</a> &nbsp; <a href="#" id="rmbm">Remove</a></p>';
-  if(last)h+='<p><a href="#c'+last.ch+'.'+last.p+'.'+last.s+'"><b>Continue where I left off</b> (Chapter '+last.ch+')</a></p>';
+  if(bm)h+='<p><a href="#c'+bm.ch+'.'+bm.p+'.'+bm.s+'"><b>Go to bookmark</b> ('+chLab(bm.ch)+')</a> &nbsp; <a href="#" id="rmbm">Remove</a></p>';
+  if(last)h+='<p><a href="#c'+last.ch+'.'+last.p+'.'+last.s+'"><b>Continue where I left off</b> ('+chLab(last.ch)+')</a></p>';
   h+='<div class="ch">';
   for(var i=0;i<BOOK.length;i++){var b=BOOK[i],c=counts(b.n);
-    h+='<a href="#c'+b.n+'">'+(b.n?('Chapter '+b.n+': '):'')+esc(b.title)+'<span class="lk'+(isLocked(b.n)?'">LOCKED':' ed">EDITING')+'</span>'+(c?'<span class="badge">'+c+' notes</span>':(ecount(b.n)?'<span class="badge">'+ecount(b.n)+' edits</span>':''))+'</a>'}
+    h+='<a href="#c'+b.n+'">'+((b.n&&!b.x)?('Chapter '+b.n+': '):'')+esc(b.title)+'<span class="lk'+(isLocked(b.n)?'">LOCKED':' ed">EDITING')+'</span>'+(c?'<span class="badge">'+c+' notes</span>':(ecount(b.n)?'<span class="badge">'+ecount(b.n)+' edits</span>':''))+'</a>'}
   W.innerHTML=h+'</div><p><small>LOCKED = final, no more edits. EDITING = still being revised.</small></p><p><a href="#notes">All notes / sync</a></p>';var rb=document.getElementById('rmbm');if(rb)rb.onclick=function(){rmBm();return false};window.scrollTo(0,0);
 }
 function layout(){
@@ -84,7 +85,7 @@ function layout(){
   pages=Math.max(1,Math.round(V.scrollWidth/PW));
 }
 function build(n){
-  var b=BOOK[chapOf(n)],h='<h1>'+(b.n?'Chapter '+b.n+': ':'')+esc(b.title)+'</h1>';
+  var b=BOOK[chapOf(n)],h='<h1>'+((b.n&&!b.x)?'Chapter '+b.n+': ':'')+esc(b.title)+'</h1>';
   for(var i=0;i<b.p.length;i++){
     if(b.p[i]==='---'){h+='<p class="sc">* * *</p>';continue}
     var ss=split(b.p[i]);h+='<p data-p="'+i+'"'+(i===0&&b.p[i].indexOf('<em>~')===0?' class="pov"':'')+'>';

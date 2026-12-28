@@ -32,7 +32,8 @@ book = []
 for part in re.split(r'^# ', src, flags=re.M)[1:]:
     head, _, body = part.partition('\n')
     m = re.match(r'Chapter (\d+): (.*)', head)
-    n = int(m.group(1)) if m else 0
+    epi = head.strip().startswith('Epilogue')
+    n = int(m.group(1)) if m else (20 if epi else 0)
     title = m.group(2).strip() if m else head.strip()
     paras = []
     for blk in re.split(r'\n\s*\n', body.strip()):
@@ -53,6 +54,8 @@ for part in re.split(r'^# ', src, flags=re.M)[1:]:
             else:
                 for k in range(j1, j2): mapped.add((b[k][0], b[k][1]))
         marks = sorted(mapped)
-    book.append({'n': n, 'title': title, 'p': paras, 'e': [list(x) for x in marks]})
+    entry = {'n': n, 'title': title, 'p': paras, 'e': [list(x) for x in marks]}
+    if epi: entry['x'] = 1  # no 'Chapter N:' prefix in the reader
+    book.append(entry)
 open(os.path.join(root, 'chapters.js'), 'w', encoding='utf-8').write('var BOOK = ' + json.dumps(book, ensure_ascii=False) + ';\n')
 print([(c['n'], len(c['e'])) for c in book if c['e']] or 'no marked edits')

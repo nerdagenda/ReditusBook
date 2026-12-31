@@ -4,7 +4,9 @@ Usage: python3 tools/build.py /path/to/book.md [--merge]
   default : edit marks = sentences that differ from the chapters.js currently in the repo (one round)
   --merge : keep earlier marks too (use for a second fix in the same round)
   --clear : drop all marks
-Brand-new chapters get no marks."""
+Brand-new chapters get no marks.
+Also writes 'd' = sentences that differ from tools/first_drafts.json (first version of each chapter; spelling-only
+changes ignored). A chapter missing from that file is added to it as its own first draft."""
 import re, json, html, sys, difflib, os
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(sys.argv[1], encoding='utf-8').read()
@@ -28,6 +30,12 @@ try:
     txt = open(os.path.join(root, 'chapters.js'), encoding='utf-8').read()
     for c in json.loads(txt[txt.index('=') + 1:].strip().rstrip(';')): old[c['n']] = c
 except Exception: pass
+fpath = os.path.join(root, 'tools', 'first_drafts.json')
+first = json.load(open(fpath, encoding='utf-8')) if os.path.exists(fpath) else {}
+def norm(t):
+    t = re.sub(r'<[^>]+>', '', t).strip()
+    for a, b in (('our', 'or'), ('grey', 'gray'), ('Grey', 'Gray'), ('tre', 'ter'), ('ll', 'l'), ('ise', 'ice'), ('nce', 'nse')): t = t.replace(a, b)
+    return t.replace('percent', 'per cent')
 book = []
 for part in re.split(r'^# ', src, flags=re.M)[1:]:
     head, _, body = part.partition('\n')
@@ -54,8 +62,14 @@ for part in re.split(r'^# ', src, flags=re.M)[1:]:
             else:
                 for k in range(j1, j2): mapped.add((b[k][0], b[k][1]))
         marks = sorted(mapped)
-    entry = {'n': n, 'title': title, 'p': paras, 'e': [list(x) for x in marks]}
+    if str(n) not in first: first[str(n)] = paras
+    a, b = sents(first[str(n)]), sents(paras)
+    sm = difflib.SequenceMatcher(None, [norm(x[2]) for x in a], [norm(x[2]) for x in b], autojunk=False)
+    d = [[b[k][0], b[k][1]] for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != 'equal' for k in range(j1, j2)]
+    entry = {'n': n, 'title': title, 'p': paras, 'e': [list(x) for x in marks], 'd': d}
     if epi: entry['x'] = 1  # no 'Chapter N:' prefix in the reader
     book.append(entry)
 open(os.path.join(root, 'chapters.js'), 'w', encoding='utf-8').write('var BOOK = ' + json.dumps(book, ensure_ascii=False) + ';\n')
+json.dump(first, open(fpath, 'w', encoding='utf-8'), ensure_ascii=False)
+print('since first draft:', [(c['n'], len(c['d']), len(sents(c['p']))) for c in book])
 print([(c['n'], len(c['e'])) for c in book if c['e']] or 'no marked edits')

@@ -48,7 +48,7 @@ button{font-size:16px;padding:6px 10px;border:2px solid #000;background:#fff;mar
 var W=document.getElementById('wrap'),R=document.getElementById('reader'),V=document.getElementById('view'),C=document.getElementById('col'),
 BAR=document.getElementById('bar'),NT=document.getElementById('nt'),Q=document.getElementById('quote'),PG=document.getElementById('pg');
 function ls(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-var edOn=!!ls('ed'),notes=ls('notes')||[],cur=null,page=0,pages=1,PW=0,PH=0,PAD=22,fs=ls('fs')||21,selEl=null,selPara=null,selText='';
+var edOn=+(ls('ed')||0),notes=ls('notes')||[],cur=null,page=0,pages=1,PW=0,PH=0,PAD=22,fs=ls('fs')||21,selEl=null,selPara=null,selText='';
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function plain(h){return h.replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')}
 function split(h){
@@ -128,11 +128,11 @@ function mark(){
     if(isEd(p,j))c+=' chg';
     s.className=c}
   bmLabel();
-  C.className=edOn?'ed':'';document.getElementById('ej').style.display=edOn?'inline':'none';document.getElementById('edt').innerHTML=edOn?'Edits: ON':'Edits';
+  C.className=edOn?'ed':'';document.getElementById('ej').style.display=edOn?'inline':'none';document.getElementById('edt').innerHTML=['Edits','Edits: new','Edits: all'][edOn];
 }
-function isEd(p,j){var e=BOOK[chapOf(cur)].e||[];for(var i=0;i<e.length;i++)if(e[i][0]==p&&e[i][1]==j)return true;return false}
+function isEd(p,j){var b=BOOK[chapOf(cur)],e=(edOn===2?b.d:b.e)||[];for(var i=0;i<e.length;i++)if(e[i][0]==p&&e[i][1]==j)return true;return false}
 function jump(d){
-  var ss=C.getElementsByClassName('chg');if(!ss.length){flash('No edits in this chapter.');return}
+  var ss=C.getElementsByClassName('chg');if(!ss.length){flash(edOn===2?'Nothing changed since the first draft.':'No new edits in this chapter.');return}
   var best=null,bp=null;
   for(var i=0;i<ss.length;i++){var pg=pageOfEl(ss[i]);
     if(d>0&&pg>page){best=ss[i];bp=pg;break}
@@ -222,7 +222,7 @@ document.getElementById('para').onclick=function(){save(true)};
 document.getElementById('cancel').onclick=function(){BAR.style.display='none';clearSel()};
 document.getElementById('toc').onclick=function(){location.hash=''};
 document.getElementById('bmp').onclick=bookmarkPage;
-document.getElementById('edt').onclick=function(){edOn=!edOn;ls('ed',edOn);mark()};
+document.getElementById('edt').onclick=function(){edOn=(edOn+1)%3;ls('ed',edOn);mark();flash(['Highlights off.','Showing the latest edits.','Showing every change since the first draft.'][edOn])};
 document.getElementById('ep').onclick=function(){jump(-1)};
 document.getElementById('en').onclick=function(){jump(1)};
 function fsz(d){var f=firstOnPage();fs=Math.max(15,Math.min(34,fs+d));ls('fs',fs);layout();var el=spanAt(f.p,f.s);show(el?pageOfEl(el):0)}
